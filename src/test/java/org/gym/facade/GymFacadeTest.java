@@ -1,10 +1,10 @@
 package org.gym.facade;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import org.gym.dto.CreatedProfileResponseDto;
 import org.gym.model.Trainee;
 import org.gym.model.Trainer;
 import org.gym.model.Training;
@@ -20,7 +20,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class GymFacadeTest {
@@ -41,217 +40,238 @@ class GymFacadeTest {
 
     //Trainee methods tests
     @Test
-    void getTrainee_ShouldCallService() {
+    void getTraineeByUsername_WhenCalled_ShouldCallService() {
         //Given
-        Long id = 1L;
+        String username = "John.Doe";
+        String password = "pass";
         Trainee trainee = new Trainee();
-        when(traineeService.getTraineeById(id)).thenReturn(Optional.of(trainee));
+        when(traineeService.getByUsername(username, password, username)).thenReturn(trainee);
 
         //When
-        Optional<Trainee> result = gymFacade.getTrainee(id);
-
-        //Then
-        assertTrue(result.isPresent());
-        assertEquals(trainee, result.get());
-        verify(traineeService).getTraineeById(id);
-    }
-
-    @Test
-    void createTrainee_ShouldCallService() {
-        //Given
-        Trainee trainee = new Trainee();
-        when(traineeService.createTrainee(trainee)).thenReturn(trainee);
-
-        //When
-        Trainee result = gymFacade.createTrainee(trainee);
+        Trainee result = gymFacade.getTraineeByUsername(username, password, username);
 
         //Then
         assertEquals(trainee, result);
-        verify(traineeService).createTrainee(trainee);
+        verify(traineeService).getByUsername(username, password, username);
     }
 
     @Test
-    void updateTrainee_ShouldCallService() {
+    void createTrainee_WhenCalled_ShouldCallService() {
         //Given
         Trainee trainee = new Trainee();
+        CreatedProfileResponseDto<Trainee> response =
+                new CreatedProfileResponseDto<>(trainee, "pass");
+        when(traineeService.create(trainee)).thenReturn(response);
 
         //When
-        gymFacade.updateTrainee(trainee);
+        CreatedProfileResponseDto<Trainee> result = gymFacade.createTrainee(trainee);
 
         //Then
-        verify(traineeService).updateTrainee(trainee);
+        assertEquals(response, result);
+        verify(traineeService).create(trainee);
     }
 
     @Test
-    void deleteTrainee_ShouldCallService() {
+    void updateTrainee_WhenCalled_ShouldCallService() {
         //Given
-        Long id = 1L;
+        String username = "user";
+        String password = "pass";
+        Trainee trainee = new Trainee();
+        when(traineeService.update(username, password, trainee)).thenReturn(trainee);
 
         //When
-        gymFacade.deleteTrainee(id);
+        Trainee result = gymFacade.updateTrainee(username, password, trainee);
 
         //Then
-        verify(traineeService).deleteTrainee(id);
+        assertEquals(trainee, result);
+        verify(traineeService).update(username, password, trainee);
     }
 
     @Test
-    void getAllTrainees_ShouldCallService() {
+    void deleteTrainee_WhenCalled_ShouldCallService() {
         //Given
-        List<Trainee> trainees = List.of(new Trainee());
-        when(traineeService.getAllTrainees()).thenReturn(trainees);
+        String username = "user";
+        String password = "pass";
 
         //When
-        Collection<Trainee> result = gymFacade.getAllTrainees();
+        gymFacade.deleteTrainee(username, password);
 
         //Then
-        assertEquals(trainees, result);
-        verify(traineeService).getAllTrainees();
+        verify(traineeService).delete(username, password);
+    }
+
+    @Test
+    void changeTraineePassword_WhenCalled_ShouldCallService() {
+        //When
+        gymFacade.changeTraineePassword("user", "old", "new");
+
+        //Then
+        verify(traineeService).changePassword("user", "old", "new");
+    }
+
+    @Test
+    void activateTrainee_WhenCalled_ShouldCallService() {
+        //When
+        gymFacade.activateTrainee("user", "pass");
+
+        //Then
+        verify(traineeService).activate("user", "pass");
+    }
+
+    @Test
+    void deactivateTrainee_WhenCalled_ShouldCallService() {
+        //When
+        gymFacade.deactivateTrainee("user", "pass");
+
+        //Then
+        verify(traineeService).deactivate("user", "pass");
+    }
+
+    @Test
+    void getTraineeTrainings_WhenCalled_ShouldCallService() {
+        //When
+        gymFacade.getTraineeTrainings("user", "pass",
+                null, null, null, null);
+
+        //Then
+        verify(traineeService).getTrainings("user", "pass",
+                null, null, null, null);
+    }
+
+    @Test
+    void getNotAssignedTrainers_WhenCalled_ShouldCallService() {
+        //When
+        gymFacade.getNotAssignedTrainers("user", "pass");
+
+        //Then
+        verify(traineeService).getNotAssignedTrainers("user", "pass");
+    }
+
+    @Test
+    void updateTraineeTrainers_WhenCalled_ShouldCallService() {
+        //When
+        gymFacade.updateTraineeTrainers("user", "pass", List.of("t1"));
+
+        //Then
+        verify(traineeService).updateTrainers("user", "pass", List.of("t1"));
     }
 
     //Trainer methods tests
     @Test
-    void getTrainer_ShouldCallService() {
+    void getTrainerByUsername_WhenCalled_ShouldCallService() {
         //Given
-        Long id = 1L;
+        String username = "Bob.Doe";
+        String password = "pass";
         Trainer trainer = new Trainer();
-        when(trainerService.getTrainerById(id)).thenReturn(Optional.of(trainer));
+        when(trainerService.getByUsername(username, password, username)).thenReturn(trainer);
 
         //When
-        Optional<Trainer> result = gymFacade.getTrainer(id);
-
-        //Then
-        assertTrue(result.isPresent());
-        assertEquals(trainer, result.get());
-        verify(trainerService).getTrainerById(id);
-    }
-
-    @Test
-    void createTrainer_ShouldCallService() {
-        //Given
-        Trainer trainer = new Trainer();
-        when(trainerService.createTrainer(trainer)).thenReturn(trainer);
-
-        //When
-        Trainer result = gymFacade.createTrainer(trainer);
+        Trainer result = gymFacade.getTrainerByUsername(username, password, username);
 
         //Then
         assertEquals(trainer, result);
-        verify(trainerService).createTrainer(trainer);
+        verify(trainerService).getByUsername(username, password, username);
     }
 
     @Test
-    void updateTrainer_ShouldCallService() {
+    void createTrainer_WhenCalled_ShouldCallService() {
         //Given
         Trainer trainer = new Trainer();
+        CreatedProfileResponseDto<Trainer> response =
+                new CreatedProfileResponseDto<>(trainer, "pass");
+        when(trainerService.create(trainer)).thenReturn(response);
 
         //When
-        gymFacade.updateTrainer(trainer);
+        CreatedProfileResponseDto<Trainer> result = gymFacade.createTrainer(trainer);
 
         //Then
-        verify(trainerService).updateTrainer(trainer);
+        assertEquals(response, result);
+        verify(trainerService).create(trainer);
     }
 
     @Test
-    void getAllTrainers_ShouldCallService() {
+    void updateTrainer_WhenCalled_ShouldCallService() {
         //Given
-        List<Trainer> trainers = List.of(new Trainer());
-        when(trainerService.getAllTrainers()).thenReturn(trainers);
+        String username = "user";
+        String password = "pass";
+        Trainer trainer = new Trainer();
+        when(trainerService.update(username, password, trainer)).thenReturn(trainer);
 
         //When
-        Collection<Trainer> result = gymFacade.getAllTrainers();
+        Trainer result = gymFacade.updateTrainer(username, password, trainer);
 
         //Then
-        assertEquals(trainers, result);
-        verify(trainerService).getAllTrainers();
+        assertEquals(trainer, result);
+        verify(trainerService).update(username, password, trainer);
+    }
+
+    @Test
+    void changeTrainerPassword_WhenCalled_ShouldCallService() {
+        //When
+        gymFacade.changeTrainerPassword("user", "old", "new");
+
+        //Then
+        verify(trainerService).changePassword("user", "old", "new");
+    }
+
+    @Test
+    void activateTrainer_WhenCalled_ShouldCallService() {
+        //When
+        gymFacade.activateTrainer("user", "pass");
+
+        //Then
+        verify(trainerService).activate("user", "pass");
+    }
+
+    @Test
+    void deactivateTrainer_WhenCalled_ShouldCallService() {
+        //When
+        gymFacade.deactivateTrainer("user", "pass");
+
+        //Then
+        verify(trainerService).deactivate("user", "pass");
+    }
+
+    @Test
+    void getTrainerTrainings_WhenCalled_ShouldCallService() {
+        //When
+        gymFacade.getTrainerTrainings("user", "pass",
+                null, null, null);
+
+        //Then
+        verify(trainerService).getTrainings("user", "pass",
+                null, null, null);
     }
 
     //Training methods tests
     @Test
-    void getTraining_ShouldCallService() {
+    void createTraining_WhenCalled_ShouldCallService() {
         //Given
-        Long id = 1L;
+        String username = "user";
+        String password = "pass";
         Training training = new Training();
-        when(trainingService.getTrainingById(id)).thenReturn(Optional.of(training));
+        when(trainingService.create(username, password, training)).thenReturn(training);
 
         //When
-        Optional<Training> result = gymFacade.getTraining(id);
-
-        //Then
-        assertTrue(result.isPresent());
-        assertEquals(training, result.get());
-        verify(trainingService).getTrainingById(id);
-    }
-
-    @Test
-    void createTraining_ShouldCallService() {
-        //Given
-        Training training = new Training();
-        when(trainingService.createTraining(training)).thenReturn(training);
-
-        //When
-        Training result = gymFacade.createTraining(training);
+        Training result = gymFacade.createTraining(username, password, training);
 
         //Then
         assertEquals(training, result);
-        verify(trainingService).createTraining(training);
-    }
-
-    @Test
-    void getAllTrainings_ShouldCallService() {
-        //Given
-        List<Training> trainings = List.of(new Training());
-        when(trainingService.getAllTrainings()).thenReturn(trainings);
-
-        //When
-        Collection<Training> result = gymFacade.getAllTrainings();
-
-        //Then
-        assertEquals(trainings, result);
-        verify(trainingService).getAllTrainings();
+        verify(trainingService).create(username, password, training);
     }
 
     //TrainingType methods tests
     @Test
-    void getTrainingType_ShouldCallService() {
-        //Given
-        Long id = 1L;
-        TrainingType trainingType = new TrainingType();
-        when(trainingTypeService.getTrainingTypeById(id)).thenReturn(Optional.of(trainingType));
-
-        //When
-        Optional<TrainingType> result = gymFacade.getTrainingType(id);
-
-        //Then
-        assertTrue(result.isPresent());
-        assertEquals(trainingType, result.get());
-        verify(trainingTypeService).getTrainingTypeById(id);
-    }
-
-    @Test
-    void createTrainingType_ShouldCallService() {
-        //Given
-        TrainingType trainingType = new TrainingType();
-        when(trainingTypeService.createTrainingType(trainingType)).thenReturn(trainingType);
-
-        //When
-        TrainingType result = gymFacade.createTrainingType(trainingType);
-
-        //Then
-        assertEquals(trainingType, result);
-        verify(trainingTypeService).createTrainingType(trainingType);
-    }
-
-    @Test
-    void getAllTrainingTypes_ShouldCallService() {
+    void getAllTrainingTypes_WhenCalled_ShouldCallService() {
         //Given
         List<TrainingType> trainingTypes = List.of(new TrainingType());
-        when(trainingTypeService.getAllTrainingTypes()).thenReturn(trainingTypes);
+        when(trainingTypeService.getAll()).thenReturn(trainingTypes);
 
         //When
         Collection<TrainingType> result = gymFacade.getAllTrainingTypes();
 
         //Then
         assertEquals(trainingTypes, result);
-        verify(trainingTypeService).getAllTrainingTypes();
+        verify(trainingTypeService).getAll();
     }
 }

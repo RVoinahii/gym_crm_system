@@ -1,5 +1,7 @@
 package org.gym.facade;
 
+import lombok.RequiredArgsConstructor;
+import org.gym.dto.CreatedProfileResponseDto;
 import org.gym.model.Trainee;
 import org.gym.model.Trainer;
 import org.gym.model.Training;
@@ -8,11 +10,12 @@ import org.gym.service.TraineeService;
 import org.gym.service.TrainerService;
 import org.gym.service.TrainingService;
 import org.gym.service.TrainingTypeService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import java.time.LocalDate;
 import java.util.Collection;
-import java.util.Optional;
+import java.util.List;
 
+@RequiredArgsConstructor
 @Component
 public class GymFacade {
     private final TraineeService traineeService;
@@ -20,75 +23,87 @@ public class GymFacade {
     private final TrainingService trainingService;
     private final TrainingTypeService trainingTypeService;
 
-    @Autowired
-    public GymFacade(TraineeService traineeService, TrainerService trainerService, TrainingService trainingService, TrainingTypeService trainingTypeService) {
-        this.traineeService = traineeService;
-        this.trainerService = trainerService;
-        this.trainingService = trainingService;
-        this.trainingTypeService = trainingTypeService;
+    // Trainee methods
+    public CreatedProfileResponseDto<Trainee> createTrainee(Trainee trainee) {
+        return traineeService.create(trainee);
     }
 
-    //Trainee methods
-    public Optional<Trainee> getTrainee(Long id) {
-        return traineeService.getTraineeById(id);
+    public Trainee getTraineeByUsername(String username, String password, String traineeUsername) {
+        return traineeService.getByUsername(username, password, traineeUsername);
     }
 
-    public Trainee createTrainee(Trainee trainee) {
-        return traineeService.createTrainee(trainee);
+    public Trainee updateTrainee(String username, String password, Trainee trainee) {
+        return traineeService.update(username, password, trainee);
     }
 
-    public void updateTrainee(Trainee trainee) {
-        traineeService.updateTrainee(trainee);
+    public void deleteTrainee(String username, String password) {
+        traineeService.delete(username, password);
     }
 
-    public void deleteTrainee(Long id) {
-        traineeService.deleteTrainee(id);
+    public void changeTraineePassword(String username, String oldPassword, String newPassword) {
+        traineeService.changePassword(username, oldPassword, newPassword);
     }
 
-    //Trainer methods
-    public Optional<Trainer> getTrainer(Long id) {
-        return trainerService.getTrainerById(id);
+    public void activateTrainee(String username, String password) {
+        traineeService.activate(username, password);
     }
 
-    public Trainer createTrainer(Trainer trainer) {
-        return trainerService.createTrainer(trainer);
+    public void deactivateTrainee(String username, String password) {
+        traineeService.deactivate(username, password);
     }
 
-    public void updateTrainer(Trainer trainer) {
-        trainerService.updateTrainer(trainer);
+    public List<Training> getTraineeTrainings(String username, String password, LocalDate from, LocalDate to, String trainerName, String type) {
+        return traineeService.getTrainings(username, password, from, to, trainerName, type);
     }
 
-    //Training methods
-    public Optional<Training> getTraining(Long id) {
-        return trainingService.getTrainingById(id);
+    public List<Trainer> getNotAssignedTrainers(String username, String password) {
+        return traineeService.getNotAssignedTrainers(username, password);
     }
 
-    public Collection<Trainee> getAllTrainees() {
-        return traineeService.getAllTrainees();
+    public Trainee updateTraineeTrainers(String username, String password, List<String> trainerUsernames) {
+        return traineeService.updateTrainers(username, password, trainerUsernames);
     }
 
-    public Collection<Trainer> getAllTrainers() {
-        return trainerService.getAllTrainers();
+    // Trainer methods
+    public CreatedProfileResponseDto<Trainer> createTrainer(Trainer trainer) {
+        return trainerService.create(trainer);
     }
 
-    public Collection<Training> getAllTrainings() {
-        return trainingService.getAllTrainings();
+    public Trainer getTrainerByUsername(String username, String password, String traineeUsername) {
+        return trainerService.getByUsername(username, password, traineeUsername);
     }
 
-    public Training createTraining(Training training) {
-        return trainingService.createTraining(training);
+    public Trainer updateTrainer(String username, String password, Trainer trainer) {
+        return trainerService.update(username, password, trainer);
     }
 
-    //TrainingType methods
-    public Optional<TrainingType> getTrainingType(Long id) {
-        return trainingTypeService.getTrainingTypeById(id);
+    public void changeTrainerPassword(String username, String oldPassword, String newPassword) {
+        trainerService.changePassword(username, oldPassword, newPassword);
     }
 
+    public void activateTrainer(String username, String password) {
+        trainerService.activate(username, password);
+    }
+
+    public void deactivateTrainer(String username, String password) {
+        trainerService.deactivate(username, password);
+    }
+
+    public List<Training> getTrainerTrainings(String username, String password, LocalDate from, LocalDate to, String traineeName) {
+        return trainerService.getTrainings(username, password, from, to, traineeName);
+    }
+
+    // Training methods
+    public Training createTraining(String username, String password, Training training) {
+        return trainingService.create(username, password, training);
+    }
+
+    public Training getTrainingById(String username, String password, Long id) {
+        return trainingService.getById(username, password, id);
+    }
+
+    // TrainingType methods
     public Collection<TrainingType> getAllTrainingTypes() {
-        return trainingTypeService.getAllTrainingTypes();
-    }
-
-    public TrainingType createTrainingType(TrainingType trainingType) {
-        return trainingTypeService.createTrainingType(trainingType);
+        return trainingTypeService.getAll();
     }
 }

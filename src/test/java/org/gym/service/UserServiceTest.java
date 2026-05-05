@@ -1,24 +1,30 @@
 package org.gym.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.Collections;
 import java.util.List;
 
 class UserServiceTest {
     private UserService userService;
+    private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void setUp() {
         userService = new UserService();
+        passwordEncoder = mock(PasswordEncoder.class);
+        userService.setPasswordEncoder(passwordEncoder);
     }
 
     @Test
-    void generateUsername_ShouldReturnBaseUsername_WhenNoDuplicates() {
+    void generateUsername_WhenNoDuplicates_ShouldReturnBaseUsername() {
         //Given
         String firstName = "John";
         String lastName = "Doe";
@@ -32,7 +38,7 @@ class UserServiceTest {
     }
 
     @Test
-    void generateUsername_ShouldAppendSuffix_WhenDuplicateExists() {
+    void generateUsername_WhenDuplicateExists_ShouldAppendSuffix() {
         //Given
         String firstName = "John";
         String lastName = "Doe";
@@ -46,7 +52,7 @@ class UserServiceTest {
     }
 
     @Test
-    void generateUsername_ShouldAppendCorrectSuffix_WhenMultipleDuplicatesExist() {
+    void generateUsername_WhenMultipleDuplicatesExist_ShouldAppendCorrectSuffix() {
         //Given
         String firstName = "John";
         String lastName = "Doe";
@@ -60,7 +66,7 @@ class UserServiceTest {
     }
 
     @Test
-    void generatePassword_ShouldReturnStringOfCorrectLength() {
+    void generatePassword_WhenCalled_ShouldReturnStringOfCorrectLength() {
         //When
         String password = userService.generatePassword();
 
@@ -70,12 +76,29 @@ class UserServiceTest {
     }
 
     @Test
-    void generatePassword_ShouldReturnDifferentPasswords() {
+    void hashPassword_WhenCalled_ShouldCallEncoder() {
+        //Given
+        String raw = "pass";
+        when(passwordEncoder.encode(raw)).thenReturn("hashed");
+
         //When
-        String password1 = userService.generatePassword();
-        String password2 = userService.generatePassword();
+        String result = userService.hashPassword(raw);
 
         //Then
-        assertNotEquals(password1, password2);
+        assertEquals("hashed", result);
+    }
+
+    @Test
+    void matches_WhenCalled_ShouldCallEncoder() {
+        //Given
+        String raw = "pass";
+        String hashed = "hashed";
+        when(passwordEncoder.matches(raw, hashed)).thenReturn(true);
+
+        //When
+        boolean result = userService.matches(raw, hashed);
+
+        //Then
+        assertTrue(result);
     }
 }

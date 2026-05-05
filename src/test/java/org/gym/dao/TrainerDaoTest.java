@@ -1,116 +1,256 @@
 package org.gym.dao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.gym.model.Trainer;
-import org.junit.jupiter.api.BeforeEach;
+import org.gym.model.Training;
 import org.junit.jupiter.api.Test;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
+@ExtendWith(MockitoExtension.class)
 class TrainerDaoTest {
-    private TrainerDao trainerDao;
-    private Map<Long, Trainer> storage;
+    @Mock
+    private EntityManager entityManager;
 
-    @BeforeEach
-    void setUp() {
-        trainerDao = new TrainerDao();
-        storage = new HashMap<>();
-        trainerDao.setStorage(storage);
-    }
+    @InjectMocks
+    private TrainerDao trainerDao;
 
     @Test
-    void findAll_ShouldReturnAllTrainers() {
+    void existsByUsername_WhenCountGreaterThanZero_ShouldReturnTrue() {
         //Given
-        Trainer trainer1 = new Trainer();
-        trainer1.setId(1L);
-        Trainer trainer2 = new Trainer();
-        trainer2.setId(2L);
-        storage.put(1L, trainer1);
-        storage.put(2L, trainer2);
+        CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        CriteriaQuery<Long> cq = mock(CriteriaQuery.class);
+        Root<Trainer> root = mock(Root.class);
+        TypedQuery<Long> query = mock(TypedQuery.class);
+        Path path = mock(Path.class);
+        Predicate predicate = mock(Predicate.class);
+
+        when(entityManager.getCriteriaBuilder()).thenReturn(cb);
+        when(cb.createQuery(Long.class)).thenReturn(cq);
+        when(cq.from(Trainer.class)).thenReturn(root);
+        when(root.get(anyString())).thenReturn(path);
+        when(cb.equal(any(Expression.class), anyString())).thenReturn(predicate);
+        when(cb.count(root)).thenReturn(mock(Expression.class));
+        when(cq.select(any())).thenReturn(cq);
+        when(cq.where(any(Predicate.class))).thenReturn(cq);
+        when(entityManager.createQuery(cq)).thenReturn(query);
+        when(query.getSingleResult()).thenReturn(1L);
 
         //When
-        Collection<Trainer> result = trainerDao.findAll();
+        boolean result = trainerDao.existsByUsername("user");
 
         //Then
-        assertEquals(2, result.size());
-        assertTrue(result.contains(trainer1));
-        assertTrue(result.contains(trainer2));
+        assertTrue(result);
     }
 
     @Test
-    void findById_ShouldReturnTrainer_WhenExists() {
+    void findByUsername_WhenFound_ShouldReturnTrainer() {
         //Given
-        Trainer trainer = new Trainer();
-        trainer.setId(1L);
-        storage.put(1L, trainer);
+        CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        CriteriaQuery<Trainer> cq = mock(CriteriaQuery.class);
+        Root<Trainer> root = mock(Root.class);
+        TypedQuery<Trainer> query = mock(TypedQuery.class);
+        Path path = mock(Path.class);
+        Predicate predicate = mock(Predicate.class);
+
+        when(entityManager.getCriteriaBuilder()).thenReturn(cb);
+        when(cb.createQuery(Trainer.class)).thenReturn(cq);
+        when(cq.from(Trainer.class)).thenReturn(root);
+        when(root.get(anyString())).thenReturn(path);
+        when(cb.equal(any(Expression.class), anyString())).thenReturn(predicate);
+        when(cq.select(any())).thenReturn(cq);
+        when(cq.where(any(Predicate.class))).thenReturn(cq);
+        when(entityManager.createQuery(cq)).thenReturn(query);
+        when(query.setMaxResults(anyInt())).thenReturn(query);
+        when(query.getResultList()).thenReturn(List.of(new Trainer()));
 
         //When
-        Optional<Trainer> result = trainerDao.findById(1L);
+        Optional<Trainer> result = trainerDao.findByUsername("user");
+
+        //Then
+        assertTrue(result.isPresent());
+    }
+
+    @Test
+    void findTrainingsByCriteria_WhenCalled_ShouldReturnList() {
+        //Given
+        CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        CriteriaQuery<Training> cq = mock(CriteriaQuery.class);
+        Root<Training> root = mock(Root.class);
+        TypedQuery<Training> query = mock(TypedQuery.class);
+        Join join = mock(Join.class);
+        Path path = mock(Path.class);
+        Predicate predicate = mock(Predicate.class);
+        Expression<String> expression = mock(Expression.class);
+
+        when(entityManager.getCriteriaBuilder()).thenReturn(cb);
+        when(cb.createQuery(Training.class)).thenReturn(cq);
+        when(cq.from(Training.class)).thenReturn(root);
+        when(root.join(anyString())).thenReturn(join);
+        when(join.get(anyString())).thenReturn(path);
+        when(root.get(anyString())).thenReturn(path);
+
+        when(cb.equal(any(Expression.class), anyString())).thenReturn(predicate);
+        when(cb.greaterThanOrEqualTo(any(Expression.class), any(LocalDate.class))).thenReturn(predicate);
+        when(cb.lessThanOrEqualTo(any(Expression.class), any(LocalDate.class))).thenReturn(predicate);
+        when(cb.like(any(Expression.class), anyString())).thenReturn(predicate);
+        when(cb.lower(any(Expression.class))).thenReturn(expression);
+        when(cb.or(any(Predicate[].class))).thenReturn(predicate);
+        when(cb.and(any(Predicate[].class))).thenReturn(predicate);
+        when(cb.concat(any(Expression.class), anyString())).thenReturn(expression);
+        when(cb.concat(any(Expression.class), any(Expression.class))).thenReturn(expression);
+
+        when(cq.select(any())).thenReturn(cq);
+        when(cq.where(any(Predicate.class))).thenReturn(cq);
+        when(entityManager.createQuery(cq)).thenReturn(query);
+        when(query.getResultList()).thenReturn(List.of(new Training()));
+
+        //When
+        List<Training> result = trainerDao.findTrainingsByCriteria(
+                "user", LocalDate.now(), LocalDate.now(), "trainee");
+
+        //Then
+        assertEquals(1, result.size());
+    }
+
+    @Test
+    void findTrainersNotAssignedToTrainee_WhenCalled_ShouldReturnList() {
+        //Given
+        CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        CriteriaQuery<Trainer> cq = mock(CriteriaQuery.class);
+        Root<Trainer> root = mock(Root.class);
+        Subquery subquery = mock(Subquery.class);
+        Root subRoot = mock(Root.class);
+        Join subJoin = mock(Join.class);
+        TypedQuery<Trainer> query = mock(TypedQuery.class);
+        Path path = mock(Path.class);
+        Predicate predicate = mock(Predicate.class);
+
+        when(entityManager.getCriteriaBuilder()).thenReturn(cb);
+        when(cb.createQuery(Trainer.class)).thenReturn(cq);
+        when(cq.from(Trainer.class)).thenReturn(root);
+        when(cq.subquery(Long.class)).thenReturn(subquery);
+        when(subquery.from(any(Class.class))).thenReturn(subRoot);
+        when(subRoot.join(anyString())).thenReturn(subJoin);
+        when(subJoin.get(anyString())).thenReturn(path);
+        when(subRoot.get(anyString())).thenReturn(path);
+        when(subquery.select(any())).thenReturn(subquery);
+        when(subquery.where(any(Predicate.class))).thenReturn(subquery);
+        when(cb.equal(any(Expression.class), anyString())).thenReturn(predicate);
+        when(root.get(anyString())).thenReturn(path);
+        when(path.in(any(Expression[].class))).thenReturn(mock(CriteriaBuilder.In.class));
+        when(cb.not(any(Predicate.class))).thenReturn(predicate);
+
+        when(cq.select(any())).thenReturn(cq);
+        when(cq.where(any(Predicate.class))).thenReturn(cq);
+        when(entityManager.createQuery(cq)).thenReturn(query);
+        when(query.getResultList()).thenReturn(List.of(new Trainer()));
+
+        //When
+        List<Trainer> result = trainerDao.findTrainersNotAssignedToTrainee("user");
+
+        //Then
+        assertEquals(1, result.size());
+    }
+
+    @Test
+    void findAll_WhenCalled_ShouldReturnList() {
+        //Given
+        CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        CriteriaQuery<Trainer> cq = mock(CriteriaQuery.class);
+        Root<Trainer> root = mock(Root.class);
+        TypedQuery<Trainer> query = mock(TypedQuery.class);
+
+        when(entityManager.getCriteriaBuilder()).thenReturn(cb);
+        when(cb.createQuery(Trainer.class)).thenReturn(cq);
+        when(cq.from(Trainer.class)).thenReturn(root);
+        when(entityManager.createQuery(cq)).thenReturn(query);
+        when(query.getResultList()).thenReturn(List.of(new Trainer()));
+
+        //When
+        List<Trainer> result = trainerDao.findAll();
+
+        //Then
+        assertEquals(1, result.size());
+    }
+
+    @Test
+    void findById_WhenExists_ShouldReturnTrainer() {
+        //Given
+        Long id = 1L;
+        Trainer trainer = new Trainer();
+        trainer.setId(id);
+        when(entityManager.find(Trainer.class, id)).thenReturn(trainer);
+
+        //When
+        Optional<Trainer> result = trainerDao.findById(id);
 
         //Then
         assertTrue(result.isPresent());
         assertEquals(trainer, result.get());
+        verify(entityManager).find(Trainer.class, id);
     }
 
     @Test
-    void findById_ShouldReturnEmpty_WhenNotExists() {
-        //When
-        Optional<Trainer> result = trainerDao.findById(1L);
-
-        //Then
-        assertFalse(result.isPresent());
-    }
-
-    @Test
-    void save_ShouldGenerateId_WhenIdIsNull() {
+    void save_WhenCalled_ShouldCallPersist() {
         //Given
         Trainer trainer = new Trainer();
 
         //When
-        Trainer saved = trainerDao.save(trainer);
+        trainerDao.save(trainer);
 
         //Then
-        assertNotNull(saved.getId());
-        assertEquals(saved, storage.get(saved.getId()));
+        verify(entityManager).persist(trainer);
     }
 
     @Test
-    void update_ShouldUpdateTrainer_WhenExists() {
+    void update_WhenCalled_ShouldCallMerge() {
         //Given
         Trainer trainer = new Trainer();
-        trainer.setId(1L);
-        trainer.setFirstName("Old");
-        storage.put(1L, trainer);
-
-        Trainer updatedTrainer = new Trainer();
-        updatedTrainer.setId(1L);
-        updatedTrainer.setFirstName("New");
+        when(entityManager.merge(trainer)).thenReturn(trainer);
 
         //When
-        Trainer result = trainerDao.update(updatedTrainer);
+        trainerDao.update(trainer);
 
         //Then
-        assertEquals("New", storage.get(1L).getFirstName());
-        assertEquals(updatedTrainer, result);
+        verify(entityManager).merge(trainer);
     }
 
     @Test
-    void delete_ShouldRemoveTrainer_WhenExists() {
+    void delete_WhenCalled_ShouldCallMergeAndRemove() {
         //Given
         Trainer trainer = new Trainer();
-        trainer.setId(1L);
-        storage.put(1L, trainer);
+        when(entityManager.contains(trainer)).thenReturn(false);
+        when(entityManager.merge(trainer)).thenReturn(trainer);
 
         //When
-        trainerDao.delete(1L);
+        trainerDao.delete(trainer);
 
         //Then
-        assertFalse(storage.containsKey(1L));
+        verify(entityManager).merge(trainer);
+        verify(entityManager).remove(trainer);
     }
 }
