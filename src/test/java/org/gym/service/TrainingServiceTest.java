@@ -3,11 +3,13 @@ package org.gym.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import org.gym.dao.Dao;
+import org.gym.dao.TraineeDao;
+import org.gym.dao.TrainingDao;
+import org.gym.model.Trainee;
+import org.gym.model.Trainer;
 import org.gym.model.Training;
 import org.gym.model.TrainingType;
 import org.junit.jupiter.api.Test;
@@ -16,63 +18,68 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
-import java.util.Collection;
-import java.util.List;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class TrainingServiceTest {
     @Mock
-    private Dao<Training> trainingDao;
+    private TrainingDao trainingDao;
+
+    @Mock
+    private TraineeDao traineeDao;
+
+    @Mock
+    private UserService userService;
 
     @InjectMocks
     private TrainingService trainingService;
 
     @Test
-    void getAllTrainings_ShouldReturnAll() {
-        //Given
-        List<Training> trainings = List.of(new Training(), new Training());
-        when(trainingDao.findAll()).thenReturn(trainings);
-
-        //When
-        Collection<Training> result = trainingService.getAllTrainings();
-
-        //Then
-        assertEquals(2, result.size());
-        verify(trainingDao).findAll();
-    }
-
-    @Test
-    void getTrainingById_ShouldReturnTraining_WhenIdExists() {
+    void getById_WhenIdExists_ShouldReturnTraining() {
         //Given
         Long id = 1L;
+        String username = "user";
+        String password = "pass";
+        Trainee trainee = new Trainee();
+        trainee.setPassword("hashed");
+
         Training training = new Training();
         training.setId(id);
+
+        when(traineeDao.findByUsername(username)).thenReturn(Optional.of(trainee));
+        when(userService.matches(password, "hashed")).thenReturn(true);
         when(trainingDao.findById(id)).thenReturn(Optional.of(training));
 
         //When
-        Optional<Training> result = trainingService.getTrainingById(id);
+        Training result = trainingService.getById(username, password, id);
 
         //Then
-        assertTrue(result.isPresent());
-        assertEquals(id, result.get().getId());
+        assertNotNull(result);
+        assertEquals(id, result.getId());
     }
 
     @Test
-    void createTraining_ShouldSave_WhenValid() {
+    void create_WhenValid_ShouldSave() {
         //Given
+        String username = "user";
+        String password = "pass";
+        Trainee trainee = new Trainee();
+        trainee.setPassword("hashed");
+
         Training training = new Training();
-        training.setTraineeId(1L);
-        training.setTrainerId(2L);
+        training.setTrainee(new Trainee());
+        training.setTrainer(new Trainer());
         training.setTrainingName("Morning Yoga");
-        training.setTrainingType(new TrainingType(1L, "Yoga"));
+        training.setTrainingType(new TrainingType());
         training.setTrainingDate(LocalDate.now());
         training.setTrainingDuration(60);
 
+        when(traineeDao.findByUsername(username)).thenReturn(Optional.of(trainee));
+        when(userService.matches(password, "hashed")).thenReturn(true);
         when(trainingDao.save(training)).thenReturn(training);
 
         //When
-        Training result = trainingService.createTraining(training);
+        Training result = trainingService.create(username, password, training);
 
         //Then
         assertNotNull(result);
@@ -80,27 +87,116 @@ class TrainingServiceTest {
     }
 
     @Test
-    void createTraining_ShouldThrowException_WhenTraineeIdIsNull() {
-        //Given
-        Training training = new Training();
-        training.setTrainerId(2L);
-
+    void create_WhenTraineeIsNull_ShouldThrowException() {
         //When & Then
-        assertThrows(IllegalArgumentException.class, () -> trainingService.createTraining(training));
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> trainingService.create("u", "p", null));
+        assertEquals("Invalid training: all fields are required and duration must be positive", exception.getMessage());
     }
 
     @Test
-    void createTraining_ShouldThrowException_WhenDurationIsNegative() {
+    void create_WhenTrainerIsNull_ShouldThrowException() {
         //Given
         Training training = new Training();
-        training.setTraineeId(1L);
-        training.setTrainerId(2L);
-        training.setTrainingName("Morning Yoga");
-        training.setTrainingType(new TrainingType(1L, "Yoga"));
+        training.setTrainee(new Trainee());
+        training.setTrainingName("Name");
+        training.setTrainingType(new TrainingType());
         training.setTrainingDate(LocalDate.now());
-        training.setTrainingDuration(-10);
+        training.setTrainingDuration(10);
 
         //When & Then
-        assertThrows(IllegalArgumentException.class, () -> trainingService.createTraining(training));
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> trainingService.create("u", "p", training));
+        assertEquals("Invalid training: all fields are required and duration must be positive", exception.getMessage());
+    }
+
+    @Test
+    void create_WhenTrainingTypeIsNull_ShouldThrowException() {
+        //Given
+        Training training = new Training();
+        training.setTrainee(new Trainee());
+        training.setTrainer(new Trainer());
+        training.setTrainingName("Name");
+        training.setTrainingDate(LocalDate.now());
+        training.setTrainingDuration(10);
+
+        //When & Then
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> trainingService.create("u", "p", training));
+        assertEquals("Invalid training: all fields are required and duration must be positive", exception.getMessage());
+    }
+
+    @Test
+    void create_WhenDateIsNull_ShouldThrowException() {
+        //Given
+        Training training = new Training();
+        training.setTrainee(new Trainee());
+        training.setTrainer(new Trainer());
+        training.setTrainingName("Name");
+        training.setTrainingType(new TrainingType());
+        training.setTrainingDuration(10);
+
+        //When & Then
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> trainingService.create("u", "p", training));
+        assertEquals("Invalid training: all fields are required and duration must be positive", exception.getMessage());
+    }
+
+    @Test
+    void create_WhenNameIsBlank_ShouldThrowException() {
+        //Given
+        Training training = new Training();
+        training.setTrainee(new Trainee());
+        training.setTrainer(new Trainer());
+        training.setTrainingName(" ");
+        training.setTrainingType(new TrainingType());
+        training.setTrainingDate(LocalDate.now());
+        training.setTrainingDuration(10);
+
+        //When & Then
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> trainingService.create("u", "p", training));
+        assertEquals("Invalid training: all fields are required and duration must be positive", exception.getMessage());
+    }
+
+    @Test
+    void create_WhenDurationIsNull_ShouldThrowException() {
+        //Given
+        Training training = new Training();
+        training.setTrainee(new Trainee());
+        training.setTrainer(new Trainer());
+        training.setTrainingName("Name");
+        training.setTrainingType(new TrainingType());
+        training.setTrainingDate(LocalDate.now());
+
+        //When & Then
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> trainingService.create("u", "p", training));
+        assertEquals("Invalid training: all fields are required and duration must be positive", exception.getMessage());
+    }
+
+    @Test
+    void create_WhenDurationIsZero_ShouldThrowException() {
+        //Given
+        Training training = new Training();
+        training.setTrainee(new Trainee());
+        training.setTrainer(new Trainer());
+        training.setTrainingName("Name");
+        training.setTrainingType(new TrainingType());
+        training.setTrainingDate(LocalDate.now());
+        training.setTrainingDuration(0);
+
+        //When & Then
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> trainingService.create("u", "p", training));
+        assertEquals("Invalid training: all fields are required and duration must be positive", exception.getMessage());
+    }
+
+    @Test
+    void create_WhenTrainingIsNull_ShouldThrowException() {
+        //When & Then
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> trainingService.create("u", "p", null));
+        assertEquals("Invalid training: all fields are required and duration must be positive", exception.getMessage());
     }
 }

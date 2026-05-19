@@ -1,12 +1,12 @@
 package org.gym.dao;
 
-import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface Dao<T> {
-    Collection<T> findAll();
+    List<T> findAll();
     Optional<T> findById(Long id);
     T save(T entity);
     T update(T entity);
-    void delete(Long id);
+    void delete(T entity);
 }
